@@ -67,6 +67,22 @@ describe("food score", () => {
     expect(res.score).toBe(Math.round(0 * 0.6 + 40 * 0.3));
     expect(res.band).toBe("bad");
   });
+  it("clean but sugary food is Poor, not Bad, and skips the D/E cap", () => {
+    // Nutri-Score E, no additives: 0*0.45 + 100*0.45 = 45 (was 30 under Yuka's weights).
+    const res = foodScore({ nutriScore: ns("e", 20), nutrition: [], additives: [], organic: false });
+    expect(res.score).toBe(45);
+    expect(res.band).toBe("poor");
+    expect(res.notes.join(" ")).toMatch(/count for less/);
+  });
+  it("clean D product can pass 49 (no D/E cap without risky additives)", () => {
+    const res = foodScore({ nutriScore: { grade: "d", points: 11, origin: "computed", isBeverage: false }, nutrition: [], additives: [], organic: true });
+    expect(res.score).toBe(Math.round(15 * 0.45 + 100 * 0.45 + 100 * 0.1));
+    expect(res.score).toBeGreaterThan(49);
+  });
+  it("limited-risk additives still count as clean", () => {
+    const res = foodScore({ nutriScore: ns("e", 20), nutrition: [], additives: [r("citric acid", 1)], organic: false });
+    expect(res.score).toBe(Math.round(0 * 0.45 + 90 * 0.45));
+  });
   it("additives sub-score", () => {
     expect(additivesScore([r("a", 1), r("b", 2)])).toBe(60);
   });

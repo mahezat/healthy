@@ -5,6 +5,8 @@
 //   30% additives (4 risk levels; a high-risk additive caps the product at 49)
 //   10% organic label
 //   A Nutri-Score of D or E also caps the product at 49.
+//   Our change: when there are no moderate- or high-risk additives, the weights become
+//   45% nutrition / 45% additives / 10% organic, and the D/E cap is dropped.
 //
 // INGREDIENTS (Yuka help: "How are cosmetic products evaluated?"), used for
 // cosmetics, household, supplements, pet and baby products:
@@ -47,6 +49,9 @@ export function additivesScore(additives: RatedIngredient[]): number {
   return Math.max(0, s);
 }
 
+/** Weights for foods with no moderate- or high-risk additives (ours, not Yuka's). */
+export const CLEAN_WEIGHTS = { nutrition: 0.45, additives: 0.45, organic: 0.1 };
+
 export function bandFor(score: number): Band {
   if (score >= 75) return "excellent";
   if (score >= 50) return "good";
@@ -59,6 +64,7 @@ export function foodScore(details: Omit<FoodDetails, "subScores">): HealthResult
   const add = additivesScore(details.additives);
   const org = details.organic ? 100 : 0;
   const ns = details.nutriScore;
+  const clean = !details.additives.some((a) => a.level >= 2);
 
   let nutrition: number | null = null;
   if (ns.points !== null) nutrition = nutritionScoreFromPoints(ns.points, ns.isBeverage, false);
@@ -71,6 +77,11 @@ export function foodScore(details: Omit<FoodDetails, "subScores">): HealthResult
     partial = true;
     score = Math.round((add * 30 + org * 10) / 40);
     notes.push("Partial score: no nutrition facts, so only additives and the organic label were rated.");
+  } else if (clean) {
+    // Our change to Yuka's method: with no moderate- or high-risk additives, nutrition
+    // (sugar, salt, fat) weighs less, so a clean but rich product isn't rated like a junk one.
+    score = Math.round(nutrition * CLEAN_WEIGHTS.nutrition + add * CLEAN_WEIGHTS.additives + org * CLEAN_WEIGHTS.organic);
+    if (nutrition < 50) notes.push("No risky additives, so its sugar, salt or fat count for less in this score.");
   } else {
     score = Math.round(nutrition * 0.6 + add * 0.3 + org * 0.1);
   }
@@ -80,7 +91,8 @@ export function foodScore(details: Omit<FoodDetails, "subScores">): HealthResult
     score = 49;
     notes.push(`Capped at 49 because it contains a high-risk additive (${high.name}).`);
   }
-  if (ns.grade && (ns.grade === "d" || ns.grade === "e") && score > 49) {
+  // Yuka caps Nutri-Score D and E at 49. We keep that cap only when risky additives are present too.
+  if (!clean && ns.grade && (ns.grade === "d" || ns.grade === "e") && score > 49) {
     score = 49;
     notes.push(`Capped at 49 because its Nutri-Score is ${ns.grade.toUpperCase()}.`);
   }

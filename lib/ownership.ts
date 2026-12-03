@@ -1,6 +1,8 @@
-// Who owns a brand: Open Food Facts brand owner, our curated list, then Wikidata.
+// Who owns a brand: our curated boycott list, the Open Food Facts brand owner,
+// our list of well-known brand owners (data/owners.ts), then Wikidata.
 
 import { entityById, findBrand, findCompany, normCompany } from "./data/boycott";
+import { knownOwner } from "./data/owners";
 import { kvGet, kvPut } from "./db";
 import { config } from "./config";
 import type { OwnershipStep, ProductInput } from "./types";
@@ -46,10 +48,14 @@ export async function wikidataOwners(brand: string): Promise<string[]> {
   const candidates = (search?.search ?? []).filter((s) => normCompany(s.label ?? "") === normCompany(brand) && ORG_HINT.test(s.description ?? ""));
   if (!candidates.length) return [];
   const ents = await wd<{ entities?: Record<string, WdEntity> }>({ action: "wbgetentities", ids: candidates.map((c) => c.id).join("|"), props: "claims|labels|descriptions", languages: "en" });
-  const start = candidates.map((c) => ents?.entities?.[c.id]).find((e) => e && parentId(e));
+  // "Owned by" (P127) on a company lists shareholders such as Vanguard, so for an item that is
+  // itself a company, follow only "parent organization". P127 is used for brands and products.
+  const COMPANY = /\b(company|corporation|conglomerate|multinational|enterprise|holding|group|business)\b/i;
+  const firstProps = (e: WdEntity) => (COMPANY.test(e.descriptions?.en?.value ?? "") ? UPPER_LEVELS : FIRST_LEVEL);
+  const start = candidates.map((c) => ents?.entities?.[c.id]).find((e) => e && parentId(e, firstProps(e)));
   if (!start) return [];
   const owners: string[] = [];
-  let next = parentId(start);
+  let next = parentId(start, firstProps(start));
   for (let depth = 0; next && depth < 2; depth++) {
     const r = await wd<{ entities?: Record<string, WdEntity> }>({ action: "wbgetentities", ids: next, props: "claims|labels", languages: "en" });
     const e = r?.entities?.[next];
@@ -89,13 +95,21 @@ export async function ownershipChain(p: Pick<ProductInput, "brand" | "brandOwner
     if (c) fromEntity(c.id, "parent");
   }
 
-  if (!curated && !p.brandOwner && brand) {
+  const known = !curated && !p.brandOwner && brand ? knownOwner(brand) : undefined;
+  if (known) {
+    push(known, "owner", "curated");
+    const c = findCompany(known);
+    if (c) fromEntity(c.id, "parent");
+  }
+
+  if (!curated && !p.brandOwner && !known && brand) {
     const key = normCompany(brand);
     const cached = await kvGet<string[]>("ownership", key).catch(() => null);
     let owners = cached?.data ?? [];
-    if (!cached && opts.network !== false) {
+    if (!owners.length && opts.network !== false) {
       owners = await wikidataOwners(brand).catch(() => []);
-      await kvPut("ownership", key, owners).catch(() => {});
+      // Only cache answers: an empty result may just be a Wikidata hiccup or rate limit.
+      if (owners.length) await kvPut("ownership", key, owners).catch(() => {});
     }
     owners.forEach((o, i) => {
       push(o, i === 0 ? "owner" : "parent", "wikidata");

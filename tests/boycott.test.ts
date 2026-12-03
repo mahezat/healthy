@@ -46,6 +46,16 @@ describe("boycott check", () => {
     expect(summarize(curatedListings("0000000000000", chain), [], "done", chain).status).toBe("clear");
     expect(summarize(curatedListings("0000000000000", chain), [], "pending", chain).status).toBe("checking");
   });
+  it("a failed or skipped company check is never called clear", () => {
+    const chain = [{ name: "Tiny Farm", relation: "brand" as const, source: "open_food_facts" as const }];
+    expect(summarize([], [], "failed", chain).status).toBe("unverified");
+    expect(summarize([], [], "skipped", chain).status).toBe("unverified");
+    expect(summarize([], [], "skipped", []).status).toBe("unverified");
+  });
+  it("Dawn resolves to Procter & Gamble without a network call", async () => {
+    const chain = await ownershipChain({ brand: "Dawn", name: "Dish Soap" }, { network: false });
+    expect(chain.map((s) => s.name)).toEqual(["Dawn", "Procter & Gamble"]);
+  });
   it("does not match ambiguous words", () => {
     expect(findBrand("Life")).toBeUndefined();
     expect(findBrand("Simply")).toBeUndefined();

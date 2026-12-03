@@ -14,7 +14,7 @@ export const FLAGGED: BoycottStatus[] = ["bds_priority", "bds_pressure", "bds_or
 
 export function boycottTone(s: BoycottStatus): { text: string; dot: string } {
   if (FLAGGED.includes(s)) return { text: "text-flag-crimson", dot: "bg-flag-crimson" };
-  if (s === "ai_found") return { text: "text-amber-300", dot: "bg-amber-400" };
+  if (s === "ai_found" || s === "unverified") return { text: "text-amber-300", dot: "bg-amber-400" };
   if (s === "clear") return { text: "text-emerald-400", dot: "bg-emerald-400" };
   return { text: "text-brand-lavender", dot: "bg-brand-lavender" };
 }

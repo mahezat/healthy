@@ -67,7 +67,7 @@ export async function finalize(input: ProductInput, record = true): Promise<Scan
     sourceNote: input.sourceNote,
     health,
     boycott,
-    showAlternatives: health.score < 50 || !["clear", "checking"].includes(boycott.status),
+    showAlternatives: health.score < 50 || !["clear", "checking", "unverified"].includes(boycott.status),
     updatedAt: new Date().toISOString(),
   };
   await kvPut("product", input.key, { input, result } satisfies StoredProduct);
@@ -95,7 +95,7 @@ export async function scanBarcode(raw: string): Promise<ScanResponse> {
     if (!fromDb || age < OFF_REFRESH_DAYS) {
       // Same score as last time; refresh only the boycott part from cache.
       const boycott = await quickBoycott(cached.data.input);
-      const result = { ...cached.data.result, boycott, showAlternatives: cached.data.result.health.score < 50 || !["clear", "checking"].includes(boycott.status) };
+      const result = { ...cached.data.result, boycott, showAlternatives: cached.data.result.health.score < 50 || !["clear", "checking", "unverified"].includes(boycott.status) };
       await record_(result);
       return { status: "found", result };
     }
@@ -194,7 +194,7 @@ export async function companyCheck(key: string, force = false): Promise<BoycottR
   const result: ScanResult = {
     ...stored.result,
     boycott,
-    showAlternatives: stored.result.health.score < 50 || !["clear", "checking"].includes(boycott.status),
+    showAlternatives: stored.result.health.score < 50 || !["clear", "checking", "unverified"].includes(boycott.status),
   };
   await kvPut("product", key, { input: stored.input, result });
   await updateHistoryBoycott(key, boycott.status).catch(() => {});

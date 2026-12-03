@@ -88,7 +88,7 @@ export type BoycottTier =
   | "connected"
   | "broad";
 
-export type BoycottStatus = BoycottTier | "clear" | "ai_found" | "checking";
+export type BoycottStatus = BoycottTier | "clear" | "ai_found" | "checking" | "unverified";
 
 export interface BoycottListing {
   entity: string;

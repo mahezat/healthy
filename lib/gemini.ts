@@ -102,13 +102,17 @@ export async function geminiJson<T>(opts: {
     } catch (e) {
       lastError = e;
       const msg = String((e as Error)?.message ?? e);
+      console.error("[gemini] attempt failed:", msg.slice(0, 500));
       if (!/INVALID_ARGUMENT|400|not supported|unsupported|thinking|response_format|schema/i.test(msg)) break;
     }
   }
   if (!interaction) throw wrap(lastError);
 
   const text = interaction.output_text ?? "";
-  if (!text) throw new HttpError(502, "The AI returned an empty answer.");
+  if (!text) {
+    console.error("[gemini] empty answer; steps:", JSON.stringify(interaction.steps ?? []).slice(0, 500));
+    throw new HttpError(502, "The AI returned an empty answer.");
+  }
   return { data: extractJson(text) as T, citations: citationsFrom(interaction.steps as Step[] | undefined) };
 }
 

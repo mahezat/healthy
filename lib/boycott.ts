@@ -17,7 +17,8 @@ export const HEADLINES: Record<BoycottStatus, string> = {
   connected: "Connected company",
   broad: "Broad connection",
   ai_found: "AI found possible links",
-  clear: "Clear",
+  clear: "Not on any list",
+  unverified: "Not fully checked",
   checking: "Checking the company",
 };
 
@@ -67,9 +68,18 @@ export function summarize(listings: BoycottListing[], ai: AiFinding[], deepCheck
   } else if (deepCheck === "pending") {
     status = "checking";
     reason = "Not on our lists. Checking the company's investors and partners.";
-  } else {
+  } else if (deepCheck === "done") {
     status = "clear";
-    reason = deepCheck === "done" ? "Not on any boycott list, and AI research found no sourced links." : "Not on any boycott list we check.";
+    reason = `${researchTarget(chain) ?? "This company"} is not on the boycott lists we check, and AI research found no sourced links.`;
+  } else {
+    // Never call a product clear when we could not research its company.
+    status = "unverified";
+    const owner = chain.length > 1 ? researchTarget(chain) : undefined;
+    reason = !chain.length
+      ? "We couldn't tell who makes this, so it wasn't checked."
+      : deepCheck === "failed"
+        ? `Not on our lists, but the company check didn't finish${owner ? ` for ${owner}` : ""}. Tap Recheck.`
+        : `Not on our lists, but ${owner ?? "the company"} wasn't researched.`;
   }
   return { status, headline: HEADLINES[status], reason, listings, chain, aiFindings: ai, deepCheck, checkedAt: new Date().toISOString() };
 }
@@ -182,7 +192,8 @@ export async function fullBoycott(p: Pick<ProductInput, "barcode" | "brand" | "b
   let research: CompanyResearch;
   try {
     research = await deepCheck(company, p.brand, force);
-  } catch {
+  } catch (e) {
+    console.error("[boycott] deep check failed for", company, e instanceof Error ? e.message : e);
     return summarize(curatedListings(p.barcode, chain), [], "failed", chain);
   }
   let ai = research.findings;

@@ -56,6 +56,12 @@ describe("boycott check", () => {
     const chain = await ownershipChain({ brand: "Dawn", name: "Dish Soap" }, { network: false });
     expect(chain.map((s) => s.name)).toEqual(["Dawn", "Procter & Gamble"]);
   });
+  it("Dawn is flagged through Procter & Gamble", async () => {
+    const chain = await ownershipChain({ brand: "Dawn", name: "Dish Soap" }, { network: false });
+    const listings = curatedListings(undefined, chain);
+    expect(listings[0]?.entity).toBe("Procter & Gamble");
+    expect(summarize(listings, [], "skipped", chain).status).toBe("broad");
+  });
   it("does not match ambiguous words", () => {
     expect(findBrand("Life")).toBeUndefined();
     expect(findBrand("Simply")).toBeUndefined();

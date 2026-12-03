@@ -5,7 +5,8 @@
 //   AFSC Investigate company pages (only Palestine-related findings are used)
 //   Who Profits, UN OHCHR settlement business database (Sep 2025 update)
 //   Ethical Consumer's list of Boycat level 1 targets (Jan 2025)
-// Boycat has no public API, so Boycat's own level 2 and 3 lists are NOT copied here.
+// Boycat has no public API, so Boycat's own level 2 and 3 lists are NOT copied here,
+// except companies Mahmoud added by hand from the Boycat app (marked below).
 // Parent companies of listed brands are flagged as "connected" by rule (see lib/boycott.ts).
 // Edit this file to add or remove entries; tests check that every entry has a source.
 
@@ -45,6 +46,7 @@ const pressure = (says: string, url = BDS): Listing => ({ list: "BDS", tier: "bd
 const organic = (says: string, url = BDS): Listing => ({ list: "BDS", tier: "bds_organic", says, url });
 const afsc = (slug: string, says: string, tier: BoycottTier = "connected"): Listing => ({ list: "AFSC Investigate", tier, says, url: AFSC(slug) });
 const ec = (says: string): Listing => ({ list: "Ethical Consumer (Boycat level 1)", tier: "connected", says, url: EC });
+const boycat = (says: string): Listing => ({ list: "Boycat app", tier: "broad", says, url: "https://www.boycat.io/" });
 const un = (says: string): Listing => ({ list: "UN OHCHR database", tier: "connected", says, url: UN });
 
 const ORGANIC_MEALS = "Grassroots boycott BDS supports: it or its Israeli franchisee openly supported Israel or donated to the Israeli military";
@@ -101,6 +103,8 @@ export const ENTITIES: Entity[] = [
   { id: "jcb", name: "JCB", aliases: ["j.c. bamford excavators"], brands: ["jcb"], listings: [afsc("jcb", "Machinery used in demolitions and settlement construction")] },
   { id: "strauss", name: "Strauss Group", aliases: ["strauss group ltd", "strauss"], brands: ["max brenner"], listings: [{ list: "Who Profits", tier: "connected", says: "Israeli food company; long-running BDS campaign over its support for Israeli army brigades", url: WHO_PROFITS }] },
   { id: "generalmills", name: "General Mills", aliases: ["general mills inc", "general mills sales inc", "general mills, inc."], brands: ["cheerios", "pillsbury", "betty crocker", "nature valley", "annie's", "lucky charms", "cinnamon toast crunch", "chex", "wheaties", "kix", "trix", "totino's", "old el paso", "progresso", "fiber one", "larabar", "gold medal", "blue buffalo", "epic provisions", "cascadian farm", "muir glen", "bugles", "gushers", "fruit by the foot", "fruit roll-ups", "golden grahams", "cocoa puffs", "reese's puffs"], listings: [afsc("general-mills", "Made Pillsbury products in a settlement factory until 2022", "broad")] },
+  // ---- Added by Mahmoud from the Boycat app (Boycat publishes no web page or reason for these) ----
+  { id: "pg", name: "Procter & Gamble", aliases: ["procter and gamble", "the procter & gamble company", "procter & gamble co", "p&g", "p & g", "procter & gamble manufacturing"], listings: [boycat("Flagged for boycott in the Boycat app. Boycat doesn't publish its reason on the web; open the app for details")], note: "Added from the Boycat app on Dec 2, 2026." },
   { id: "puma", name: "Puma", aliases: ["puma se"], brands: ["puma"], listings: [afsc("puma", "Sponsored the Israel Football Association; said it would end this at the end of 2024", "broad")], note: "BDS dropped Puma after the sponsorship ended." },
 ];
 
